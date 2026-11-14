@@ -1,5 +1,6 @@
-import React, { useId, useReducer, useRef } from 'react';
+import React, { useId, useReducer, useRef, useState } from 'react';
 import { Mail, Send, CheckCircle, AlertCircle, Loader, MessageSquareHeart } from 'lucide-react';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 
 // ---------------------------------------------------------------------------
 // Tipos
@@ -48,54 +49,20 @@ const MOTIVOS: { value: Motivo; label: string }[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Envío del mensaje vía mailto (sin backend)
-// — En el futuro puede sustituirse por una Edge Function o un servicio externo.
-// ---------------------------------------------------------------------------
-function buildMailtoUrl(form: FormState, contactEmail: string): string {
-  const motivoLabel =
-    MOTIVOS.find((m) => m.value === form.motivo)?.label ?? form.motivo;
-
-  const nombre = form.nombre.trim() || 'No especificado';
-  const contacto = form.contacto.trim() || 'No especificado';
-
-  const subject = encodeURIComponent(
-    `[Buzón Pastoral] ${motivoLabel} — ${nombre}`
-  );
-
-  const body = encodeURIComponent(
-    [
-      `Nombre: ${nombre}`,
-      `Contacto: ${contacto}`,
-      `Motivo: ${motivoLabel}`,
-      '',
-      'Mensaje:',
-      form.mensaje.trim(),
-      '',
-      '— Enviado desde la página web de Centro Cristiano Oasis',
-    ].join('\n')
-  );
-
-  return `mailto:${contactEmail}?subject=${subject}&body=${body}`;
-}
-
-// ---------------------------------------------------------------------------
 // Componente
 // ---------------------------------------------------------------------------
 interface BuzonPastoralSectionProps {
-  /** Dirección de correo de la iglesia (de public_site_settings.contact_email).
-   *  Si está vacía se muestra un mensaje de alternativa. */
+  /** Dirección de correo de la iglesia (opcional, para contacto alternativo) */
   contactEmail?: string;
 }
 
 export const BuzonPastoralSection: React.FC<BuzonPastoralSectionProps> = ({
-  contactEmail = '',
+  contactEmail: _contactEmail = '',
 }) => {
   const uid = useId();
   const [form, dispatch] = useReducer(formReducer, INITIAL_FORM);
-  const [ui, setUi] = React.useState<UIState>({ status: 'idle' });
+  const [ui, setUi] = useState<UIState>({ status: 'idle' });
   const successRef = useRef<HTMLDivElement>(null);
-
-  const hasEmail = Boolean(contactEmail.trim());
 
   // -------------------------------------------------------------------------
   // Validación mínima
@@ -104,44 +71,47 @@ export const BuzonPastoralSection: React.FC<BuzonPastoralSectionProps> = ({
   const mensajeMuyCorto = form.mensaje.trim().length < 10;
 
   // -------------------------------------------------------------------------
-  // Envío
+  // Envío a Supabase (tabla pastoral_messages)
   // -------------------------------------------------------------------------
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (mensajeVacio || mensajeMuyCorto) return; // ya bloqueado por disabled
-
-    if (!hasEmail) {
-      setUi({
-        status: 'error',
-        message:
-          'En este momento no hay dirección de correo configurada. Puedes contactar por WhatsApp o acercarte en persona al próximo culto.',
-      });
-      return;
-    }
+    if (mensajeVacio || mensajeMuyCorto) return;
 
     setUi({ status: 'loading' });
 
-    // Abrimos el cliente de correo del dispositivo con los datos pre-rellenos.
-    // Es la única opción segura sin un backend: no expone datos a terceros y
-    // funciona para usuarios sin sesión.
     try {
-      const mailtoUrl = buildMailtoUrl(form, contactEmail.trim());
-      window.location.href = mailtoUrl;
+      if (!isSupabaseConfigured) {
+        throw new Error('El servicio de conexión no está disponible.');
+      }
 
-      // Damos un instante para que el sistema operativo abra el cliente de
-      // correo antes de mostrar el estado de éxito.
-      setTimeout(() => {
-        setUi({ status: 'success' });
-        dispatch({ type: 'RESET' });
-        // Mover el foco al mensaje de confirmación (accesibilidad)
-        setTimeout(() => successRef.current?.focus(), 100);
-      }, 800);
-    } catch {
+      const motivoLabel =
+        MOTIVOS.find((m) => m.value === form.motivo)?.label ?? form.motivo;
+
+      const { error: insertError } = await supabase
+        .from('pastoral_messages')
+        .insert({
+          visitor_name: form.nombre.trim() || null,
+          visitor_contact: form.contacto.trim() || null,
+          subject_category: motivoLabel,
+          message: form.mensaje.trim(),
+          status: 'pendiente',
+        });
+
+      if (insertError) {
+        console.error('Error al guardar mensaje pastoral en Supabase:', insertError);
+        throw insertError;
+      }
+
+      setUi({ status: 'success' });
+      dispatch({ type: 'RESET' });
+      setTimeout(() => successRef.current?.focus(), 100);
+    } catch (err: unknown) {
+      console.error('Error al enviar mensaje pastoral:', err);
       setUi({
         status: 'error',
         message:
-          'No se pudo abrir el cliente de correo. Por favor, escríbenos directamente por WhatsApp o visítanos en el próximo culto.',
+          'No se pudo enviar tu mensaje en este momento. Por favor, verifica tu conexión o contáctanos por WhatsApp o en nuestro próximo culto.',
       });
     }
   };
@@ -173,13 +143,12 @@ export const BuzonPastoralSection: React.FC<BuzonPastoralSectionProps> = ({
           </span>
           <div>
             <h3 className="text-lg font-extrabold text-[#1a1a1a]">
-              ¡Mensaje preparado!
+              ¡Mensaje enviado con éxito a los pastores!
             </h3>
             <p className="mt-1.5 text-sm sm:text-base text-[#4a4f57] leading-relaxed max-w-sm mx-auto">
-              Se ha abierto tu aplicación de correo con el mensaje pre-relleno.
-              Solo necesitas pulsar «Enviar» para que llegue a los pastores.
-              Si dejaste tu contacto, podrán responderte pronto. ¡Gracias por
-              confiar en nosotros!
+              Hemos recibido tu consulta de forma confidencial. Los pastores la
+              revisarán con dedicación y se pondrán en contacto contigo si nos
+              facilitaste un medio de respuesta. ¡Gracias por tu confianza!
             </p>
           </div>
           <button
@@ -237,7 +206,6 @@ export const BuzonPastoralSection: React.FC<BuzonPastoralSectionProps> = ({
         </div>
 
         {/* Formulario */}
-        {/* eslint-disable-next-line @typescript-eslint/no-misused-promises */}
         <form onSubmit={handleSubmit} noValidate className="p-5 sm:p-6 space-y-5">
           {/* Fila 1: Nombre y Contacto en 1 col (móvil) / 2 col (sm+) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
@@ -372,14 +340,10 @@ export const BuzonPastoralSection: React.FC<BuzonPastoralSectionProps> = ({
 
           {/* Aviso de privacidad */}
           <p className="text-xs text-[#4a4f57] leading-relaxed border-t border-[#d4d7dc] pt-4">
-            <strong className="text-[#1a1a1a]">Privacidad:</strong> al pulsar
-            «Enviar mensaje» se abrirá tu aplicación de correo con el mensaje
-            pre-rellado. Los pastores recibirán solo lo que escribas y lo
-            tratarán con confidencialidad pastoral.{' '}
-            <strong className="text-[#1a1a1a]">
-              Compartir tu nombre y contacto les permitirá responderte y
-              acompañarte mejor.
-            </strong>
+            <strong className="text-[#1a1a1a]">Privacidad:</strong> tu mensaje se envía
+            de forma directa y cifrada al buzón pastoral. Únicamente los pastores y
+            administradores autorizados tienen acceso a leer estas consultas y te responderán
+            con reserva pastoral.
           </p>
 
           {/* Botón de envío */}
@@ -392,7 +356,7 @@ export const BuzonPastoralSection: React.FC<BuzonPastoralSectionProps> = ({
             {ui.status === 'loading' ? (
               <>
                 <Loader className="w-4 h-4 animate-spin" aria-hidden="true" />
-                <span>Preparando mensaje…</span>
+                <span>Enviando mensaje…</span>
               </>
             ) : (
               <>

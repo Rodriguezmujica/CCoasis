@@ -55,8 +55,8 @@ function buildMailtoUrl(form: FormState, contactEmail: string): string {
   const motivoLabel =
     MOTIVOS.find((m) => m.value === form.motivo)?.label ?? form.motivo;
 
-  const nombre = form.nombre.trim() || '(Anónimo)';
-  const contacto = form.contacto.trim() || '(No facilitado)';
+  const nombre = form.nombre.trim() || 'No especificado';
+  const contacto = form.contacto.trim() || 'No especificado';
 
   const subject = encodeURIComponent(
     `[Buzón Pastoral] ${motivoLabel} — ${nombre}`
@@ -64,7 +64,7 @@ function buildMailtoUrl(form: FormState, contactEmail: string): string {
 
   const body = encodeURIComponent(
     [
-      `Nombre o seudónimo: ${nombre}`,
+      `Nombre: ${nombre}`,
       `Contacto: ${contacto}`,
       `Motivo: ${motivoLabel}`,
       '',
@@ -224,17 +224,13 @@ export const BuzonPastoralSection: React.FC<BuzonPastoralSectionProps> = ({
               className="w-5 h-5 text-[#7a2f5a] flex-shrink-0 mt-0.5"
               aria-hidden="true"
             />
-            <div className="space-y-1.5 text-sm sm:text-base text-[#4a4f57] leading-relaxed">
+            <div className="text-sm sm:text-base text-[#4a4f57] leading-relaxed">
               <p>
-                Si puedes,{' '}
-                <strong className="text-[#1a1a1a]">comparte tu nombre y un contacto</strong>{' '}
-                para que los pastores puedan responderte y acompañarte
-                personalmente. La consejería siempre es más efectiva cuando
-                sabemos con quién hablamos.
-              </p>
-              <p className="text-xs text-[#4a4f57]">
-                Si la situación lo requiere, también puedes escribir de forma anónima
-                —tu mensaje llegará igualmente y será tratado con confidencialidad.
+                Por favor,{' '}
+                <strong className="text-[#1a1a1a]">indica tu nombre y una vía de contacto</strong>{' '}
+                para que los pastores puedan responderte y brindarte un acompañamiento
+                personal. La consejería pastoral es siempre más cercana y efectiva cuando
+                sabemos con quién hablamos. Todo lo tratado es estrictamente confidencial.
               </p>
             </div>
           </div>
@@ -251,8 +247,7 @@ export const BuzonPastoralSection: React.FC<BuzonPastoralSectionProps> = ({
                 htmlFor={`${uid}-nombre`}
                 className="text-sm font-semibold text-[#1a1a1a]"
               >
-                Nombre o seudónimo{' '}
-                <span className="font-normal text-[#4a4f57]">(opcional)</span>
+                Nombre <span className="font-normal text-[#4a4f57]">(para dirigirnos a ti)</span>
               </label>
               <input
                 id={`${uid}-nombre`}
@@ -262,7 +257,7 @@ export const BuzonPastoralSection: React.FC<BuzonPastoralSectionProps> = ({
                 onChange={(e) =>
                   dispatch({ type: 'SET_FIELD', field: 'nombre', value: e.target.value })
                 }
-                placeholder="Tu nombre, apodo o déjalo en blanco"
+                placeholder="Tu nombre y apellidos o de pila"
                 className="min-h-[44px] px-3.5 py-2 rounded-[10px] border border-[#767b83] bg-white text-[#1a1a1a] text-base placeholder:text-[#767b83] focus:outline-none focus:ring-2 focus:ring-[#0e7c86] focus:ring-offset-2 transition-shadow"
               />
             </div>
@@ -273,8 +268,8 @@ export const BuzonPastoralSection: React.FC<BuzonPastoralSectionProps> = ({
                 htmlFor={`${uid}-contacto`}
                 className="text-sm font-semibold text-[#1a1a1a]"
               >
-                Teléfono / Correo de respuesta{' '}
-                <span className="font-normal text-[#4a4f57]">(opcional)</span>
+                Teléfono o correo de contacto{' '}
+                <span className="font-normal text-[#4a4f57]">(para responderte)</span>
               </label>
               <input
                 id={`${uid}-contacto`}
@@ -285,7 +280,7 @@ export const BuzonPastoralSection: React.FC<BuzonPastoralSectionProps> = ({
                 onChange={(e) =>
                   dispatch({ type: 'SET_FIELD', field: 'contacto', value: e.target.value })
                 }
-                placeholder="Si quieres que te respondamos"
+                placeholder="Teléfono o correo electrónico"
                 className="min-h-[44px] px-3.5 py-2 rounded-[10px] border border-[#767b83] bg-white text-[#1a1a1a] text-base placeholder:text-[#767b83] focus:outline-none focus:ring-2 focus:ring-[#0e7c86] focus:ring-offset-2 transition-shadow"
               />
             </div>

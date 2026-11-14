@@ -177,8 +177,9 @@ export const BuzonPastoralSection: React.FC<BuzonPastoralSectionProps> = ({
             </h3>
             <p className="mt-1.5 text-sm sm:text-base text-[#4a4f57] leading-relaxed max-w-sm mx-auto">
               Se ha abierto tu aplicación de correo con el mensaje pre-relleno.
-              Solo necesitas pulsar «Enviar» para que llegue a los pastores. Tu
-              privacidad es importante para nosotros.
+              Solo necesitas pulsar «Enviar» para que llegue a los pastores.
+              Si dejaste tu contacto, podrán responderte pronto. ¡Gracias por
+              confiar en nosotros!
             </p>
           </div>
           <button
@@ -223,14 +224,19 @@ export const BuzonPastoralSection: React.FC<BuzonPastoralSectionProps> = ({
               className="w-5 h-5 text-[#7a2f5a] flex-shrink-0 mt-0.5"
               aria-hidden="true"
             />
-            <p className="text-sm sm:text-base text-[#4a4f57] leading-relaxed">
-              Puedes escribirnos{' '}
-              <strong className="text-[#1a1a1a]">de forma anónima</strong> si lo
-              prefieres. Tu mensaje llegará directamente a los pastores y será
-              tratado con{' '}
-              <strong className="text-[#1a1a1a]">total confidencialidad</strong>.
-              No es necesario iniciar sesión.
-            </p>
+            <div className="space-y-1.5 text-sm sm:text-base text-[#4a4f57] leading-relaxed">
+              <p>
+                Si puedes,{' '}
+                <strong className="text-[#1a1a1a]">comparte tu nombre y un contacto</strong>{' '}
+                para que los pastores puedan responderte y acompañarte
+                personalmente. La consejería siempre es más efectiva cuando
+                sabemos con quién hablamos.
+              </p>
+              <p className="text-xs text-[#4a4f57]">
+                Si la situación lo requiere, también puedes escribir de forma anónima
+                —tu mensaje llegará igualmente y será tratado con confidencialidad.
+              </p>
+            </div>
           </div>
         </div>
 
@@ -372,10 +378,13 @@ export const BuzonPastoralSection: React.FC<BuzonPastoralSectionProps> = ({
           {/* Aviso de privacidad */}
           <p className="text-xs text-[#4a4f57] leading-relaxed border-t border-[#d4d7dc] pt-4">
             <strong className="text-[#1a1a1a]">Privacidad:</strong> al pulsar
-            «Enviar mensaje» se abrirá tu aplicación de correo con los datos
-            pre-rellenos. Los pastores recibirán únicamente lo que escribas aquí
-            y tratarán tu información con confidencialidad pastoral. Ningún
-            servidor externo almacena tus datos.
+            «Enviar mensaje» se abrirá tu aplicación de correo con el mensaje
+            pre-rellado. Los pastores recibirán solo lo que escribas y lo
+            tratarán con confidencialidad pastoral.{' '}
+            <strong className="text-[#1a1a1a]">
+              Compartir tu nombre y contacto les permitirá responderte y
+              acompañarte mejor.
+            </strong>
           </p>
 
           {/* Botón de envío */}

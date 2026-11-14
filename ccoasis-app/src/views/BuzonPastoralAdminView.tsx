@@ -19,6 +19,7 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { usePastoralMessages } from '../lib/usePastoralMessages';
+import { useNotifications } from '../lib/useNotifications';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
 import {
@@ -74,6 +75,7 @@ function getCategoryBadge(category: string) {
 export const BuzonPastoralAdminView: React.FC = () => {
   const { messages, loading, error, isForbidden, refresh, updateStatus, deleteMessage } =
     usePastoralMessages();
+  const { refreshPastoralAlerts } = useNotifications();
   const toast = useToast().toast;
   const { confirm } = useConfirm();
 
@@ -135,6 +137,7 @@ export const BuzonPastoralAdminView: React.FC = () => {
     setProcessingId(null);
 
     if (res.ok) {
+      void refreshPastoralAlerts();
       const statusName =
         newStatus === 'atendido'
           ? 'atendido'
@@ -164,6 +167,7 @@ export const BuzonPastoralAdminView: React.FC = () => {
     setProcessingId(null);
 
     if (res.ok) {
+      void refreshPastoralAlerts();
       toast.success('Mensaje eliminado permanentemente.');
     } else {
       toast.error(res.error || 'No se pudo eliminar el mensaje.');

@@ -3,9 +3,17 @@ import { supabase } from '../lib/supabase';
 import { UserNotification } from '../types/notifications';
 import { useAuth } from './AuthContext';
 
+export interface PastoralPendingAlert {
+  id: string;
+  visitor_name: string | null;
+  subject_category: string;
+  created_at: string;
+}
+
 export interface NotificationsContextType {
   notifications: UserNotification[];
   unreadCount: number;
+  totalUnreadCount: number;
   loading: boolean;
   actionLoading: boolean;
   error: string | null;
@@ -13,16 +21,24 @@ export interface NotificationsContextType {
   markAsRead: (id: string) => Promise<boolean>;
   markAllAsRead: () => Promise<boolean>;
   deleteNotification: (id: string) => Promise<boolean>;
+  // Buzón Pastoral
+  pendingPastoralCount: number;
+  pendingPastoralMessages: PastoralPendingAlert[];
+  refreshPastoralAlerts: () => Promise<void>;
 }
 
 const NotificationsContext = createContext<NotificationsContextType | undefined>(undefined);
 
 export const NotificationsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Estado del Buzón Pastoral
+  const [pendingPastoralCount, setPendingPastoralCount] = useState<number>(0);
+  const [pendingPastoralMessages, setPendingPastoralMessages] = useState<PastoralPendingAlert[]>([]);
 
   const mountedRef = useRef<boolean>(true);
   useEffect(() => {
@@ -34,7 +50,7 @@ export const NotificationsProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const userId = user?.id;
 
-  // Carga inicial o refetch de notificaciones
+  // Carga inicial o refetch de notificaciones de usuario
   const fetchNotifications = useCallback(async () => {
     if (!userId) {
       setNotifications([]);
@@ -70,13 +86,54 @@ export const NotificationsProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [userId]);
 
+  // Consulta ligera de mensajes pastorales pendientes (solo para admin/pastor)
+  const fetchPastoralAlerts = useCallback(async () => {
+    if (!userId || !roles.includes('admin')) {
+      if (mountedRef.current) {
+        setPendingPastoralCount(0);
+        setPendingPastoralMessages([]);
+      }
+      return;
+    }
+
+    try {
+      // Las políticas RLS en 021 y 022 restringen esto a is_pastoral_authorized().
+      // Si el usuario no es pastor ni delegado, PostgREST retorna count = 0 automáticamente sin error.
+      const { data, count, error: qErr } = await supabase
+        .from('pastoral_messages')
+        .select('id, visitor_name, subject_category, created_at', { count: 'exact' })
+        .eq('status', 'pendiente')
+        .order('created_at', { ascending: false })
+        .limit(5);
+
+      if (qErr) {
+        if (mountedRef.current) {
+          setPendingPastoralCount(0);
+          setPendingPastoralMessages([]);
+        }
+        return;
+      }
+
+      if (mountedRef.current) {
+        setPendingPastoralCount(count ?? (data ? data.length : 0));
+        setPendingPastoralMessages((data as PastoralPendingAlert[]) || []);
+      }
+    } catch {
+      if (mountedRef.current) {
+        setPendingPastoralCount(0);
+        setPendingPastoralMessages([]);
+      }
+    }
+  }, [userId, roles]);
+
   // Efecto para cargar y suscribirse a cambios en tiempo real
   useEffect(() => {
     fetchNotifications();
+    fetchPastoralAlerts();
 
     if (!userId) return;
 
-    // Generar un nombre de canal único por instancia de suscripción para evitar colisiones en Realtime y React Strict Mode
+    // 1. Canal Realtime para user_notifications
     const channelName = `user-notifs-${userId}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const channel = supabase
       .channel(channelName)
@@ -94,15 +151,43 @@ export const NotificationsProvider: React.FC<{ children: React.ReactNode }> = ({
       )
       .subscribe();
 
+    // 2. Canal Realtime para pastoral_messages (solo suscrito si el usuario es admin)
+    let pastoralChannel: ReturnType<typeof supabase.channel> | null = null;
+    if (roles.includes('admin')) {
+      const pastoralChannelName = `pastoral-notifs-${userId}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      pastoralChannel = supabase
+        .channel(pastoralChannelName)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'pastoral_messages',
+          },
+          () => {
+            fetchPastoralAlerts();
+          }
+        )
+        .subscribe();
+    }
+
     return () => {
       supabase.removeChannel(channel);
+      if (pastoralChannel) {
+        supabase.removeChannel(pastoralChannel);
+      }
     };
-  }, [userId, fetchNotifications]);
+  }, [userId, roles, fetchNotifications, fetchPastoralAlerts]);
 
-  // Conteo reactivo de no leídas
+  // Conteo reactivo de no leídas en user_notifications
   const unreadCount = useMemo(() => {
     return notifications.filter((n) => !n.read_at).length;
   }, [notifications]);
+
+  // Conteo total para la campana (notificaciones regulares + mensajes pastorales pendientes)
+  const totalUnreadCount = useMemo(() => {
+    return unreadCount + pendingPastoralCount;
+  }, [unreadCount, pendingPastoralCount]);
 
   // Marcar una notificación individual como leída
   const markAsRead = async (id: string): Promise<boolean> => {
@@ -190,6 +275,7 @@ export const NotificationsProvider: React.FC<{ children: React.ReactNode }> = ({
       value={{
         notifications,
         unreadCount,
+        totalUnreadCount,
         loading,
         actionLoading,
         error,
@@ -197,6 +283,9 @@ export const NotificationsProvider: React.FC<{ children: React.ReactNode }> = ({
         markAsRead,
         markAllAsRead,
         deleteNotification,
+        pendingPastoralCount,
+        pendingPastoralMessages,
+        refreshPastoralAlerts: fetchPastoralAlerts,
       }}
     >
       {children}

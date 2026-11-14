@@ -11,6 +11,7 @@ import {
   Info,
   Trash2,
   ExternalLink,
+  MessageSquareHeart,
 } from 'lucide-react';
 import { useNotifications } from '../../lib/useNotifications';
 import {
@@ -29,6 +30,9 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ className 
   const {
     notifications,
     unreadCount,
+    totalUnreadCount,
+    pendingPastoralCount,
+    pendingPastoralMessages,
     loading,
     actionLoading,
     markAsRead,
@@ -86,13 +90,13 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ className 
         type="button"
         onClick={handleOpen}
         title="Notificaciones"
-        aria-label={`Notificaciones ${unreadCount > 0 ? `(${unreadCount} no leídas)` : ''}`}
+        aria-label={`Notificaciones ${totalUnreadCount > 0 ? `(${totalUnreadCount} no leídas)` : ''}`}
         className={`relative min-w-[44px] min-h-[44px] p-2.5 flex items-center justify-center rounded-xl text-ink hover:bg-black/10 transition-colors active:scale-95 ${className}`}
       >
         <Bell className="w-5 h-5" />
-        {unreadCount > 0 && (
+        {totalUnreadCount > 0 && (
           <span className="absolute top-0.5 right-0.5 min-w-[20px] h-5 px-1.5 flex items-center justify-center bg-rose-700 text-white text-[11px] font-bold rounded-full border-2 border-white shadow-sm animate-pulse">
-            {unreadCount > 99 ? '99+' : unreadCount}
+            {totalUnreadCount > 99 ? '99+' : totalUnreadCount}
           </span>
         )}
       </button>
@@ -120,9 +124,9 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ className 
                     Notificaciones
                   </h2>
                   <p className="text-xs text-slate-500">
-                    {unreadCount === 0
+                    {totalUnreadCount === 0
                       ? 'No hay avisos pendientes'
-                      : `${unreadCount} ${unreadCount === 1 ? 'aviso no leído' : 'avisos no leídos'}`}
+                      : `${totalUnreadCount} ${totalUnreadCount === 1 ? 'aviso pendiente' : 'avisos pendientes'}`}
                   </p>
                 </div>
               </div>
@@ -153,12 +157,52 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ className 
 
             {/* Lista de Notificaciones con scroll táctil */}
             <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+              {/* Alerta prioritaria de Buzón Pastoral para pastores / delegados autorizados */}
+              {pendingPastoralCount > 0 && (
+                <div
+                  onClick={() => {
+                    handleClose();
+                    navigate('/buzon-pastoral');
+                  }}
+                  className="p-4 bg-[#f6e6ef]/85 hover:bg-[#f6e6ef] border-b-2 border-[#ae4a84] transition-colors cursor-pointer flex items-start gap-3.5 relative group"
+                >
+                  <div className="absolute left-1 top-1/2 -translate-y-1/2 w-1.5 h-8 bg-[#ae4a84] rounded-full" />
+                  <div className="w-9 h-9 rounded-xl flex-shrink-0 flex items-center justify-center bg-white border border-[#ae4a84] text-[#7a2f5a] shadow-sm">
+                    <MessageSquareHeart className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div className="flex-1 min-w-0 pr-1">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#ae4a84] text-white">
+                        Buzón Pastoral
+                      </span>
+                      <span className="text-xs text-[#7a2f5a] font-extrabold">
+                        {pendingPastoralCount === 1 ? '1 pendiente' : `${pendingPastoralCount} pendientes`}
+                      </span>
+                    </div>
+                    <h4 className="text-sm font-extrabold text-[#1a1a1a] leading-snug mb-0.5">
+                      {pendingPastoralCount === 1
+                        ? `Nueva consulta de ${pendingPastoralMessages[0]?.visitor_name?.trim() || 'un remitente'}`
+                        : `${pendingPastoralCount} consultas pastorales sin atender`}
+                    </h4>
+                    <p className="text-xs text-[#4a4f57] line-clamp-2 leading-relaxed mb-1.5">
+                      {pendingPastoralCount === 1 && pendingPastoralMessages[0]
+                        ? `Motivo: ${pendingPastoralMessages[0].subject_category}. Pulsa para abrir y responder.`
+                        : 'Hay solicitudes de consejería y oración pendientes en el buzón confidencial.'}
+                    </p>
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#0e7c86] group-hover:underline">
+                      <span>Revisar en Buzón Pastoral</span>
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {loading && notifications.length === 0 ? (
                 <div className="p-8 text-center text-slate-400 text-sm flex flex-col items-center gap-2">
                   <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
                   <span>Cargando notificaciones...</span>
                 </div>
-              ) : notifications.length === 0 ? (
+              ) : notifications.length === 0 && pendingPastoralCount === 0 ? (
                 <div className="p-12 text-center flex flex-col items-center justify-center h-full">
                   <div className="w-14 h-14 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mb-3">
                     <Bell className="w-7 h-7" />
@@ -248,9 +292,12 @@ export const NotificationsBell: React.FC<NotificationsBellProps> = ({ className 
             </div>
 
             {/* Pie del Panel */}
-            {notifications.length > 0 && (
+            {(notifications.length > 0 || pendingPastoralCount > 0) && (
               <div className="p-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs text-slate-500">
-                <span>{notifications.length} {notifications.length === 1 ? 'notificación' : 'notificaciones'} en total</span>
+                <span>
+                  {notifications.length} {notifications.length === 1 ? 'notificación' : 'notificaciones'}
+                  {pendingPastoralCount > 0 ? ` · ${pendingPastoralCount} pastoral` : ''}
+                </span>
                 {unreadCount > 0 && (
                   <button
                     type="button"

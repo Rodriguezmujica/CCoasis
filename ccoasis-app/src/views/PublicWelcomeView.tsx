@@ -6,6 +6,7 @@ import { PublicHeroSection } from '../components/publica/PublicHeroSection';
 import { PublicUpcomingEventsSection } from '../components/publica/PublicUpcomingEventsSection';
 import { VidaEnOasisSection } from '../components/publica/VidaEnOasisSection';
 import { PublicSchedulesAndFirstTimeSection } from '../components/publica/PublicSchedulesAndFirstTimeSection';
+import { BuzonPastoralSection } from '../components/publica/BuzonPastoralSection';
 import { PublicContactAndPwaSection } from '../components/publica/PublicContactAndPwaSection';
 
 export const PublicWelcomeView: React.FC = () => {
@@ -57,7 +58,10 @@ export const PublicWelcomeView: React.FC = () => {
           settingsState={settingsState}
         />
 
-        {/* F) Contacto y Redes Sociales + G) Guía rápida PWA y Pie de página */}
+        {/* F) Buzón Pastoral y de Consejería */}
+        <BuzonPastoralSection contactEmail={settings.contact_email ?? ''} />
+
+        {/* G) Contacto y Redes Sociales + H) Guía rápida PWA y Pie de página */}
         <PublicContactAndPwaSection
           settings={settings}
           hasSession={hasSession}

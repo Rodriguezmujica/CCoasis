@@ -164,7 +164,6 @@ export const PublicSchedulesAndFirstTimeSection: React.FC<
                   <span className="w-11 h-11 rounded-full bg-[#d9f7f8] text-[#0a5961] inline-flex items-center justify-center">
                     <Map className="w-6 h-6" aria-hidden="true" />
                   </span>
-                  <p className="text-sm font-bold text-[#1a1a1a]">{addressText}</p>
                   <button
                     type="button"
                     onClick={() => setShowEmbeddedMap(true)}

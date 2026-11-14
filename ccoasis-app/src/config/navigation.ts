@@ -9,6 +9,7 @@ import {
   Calendar,
   ShieldAlert,
   Globe,
+  MessageSquareHeart,
   LucideIcon 
 } from 'lucide-react';
 
@@ -79,6 +80,14 @@ export const NAV_ITEMS: NavItemConfig[] = [
     description: 'Registro cronológico y control de acciones críticas del sistema',
   },
   {
+    id: 'buzon-pastoral',
+    label: 'Buzón Pastoral',
+    path: '/buzon-pastoral',
+    allowedRoles: ['admin'],
+    icon: MessageSquareHeart,
+    description: 'Buzón confidencial de consejería, oración y mensajes a los pastores',
+  },
+  {
     id: 'mis-clases',
     label: 'Mis clases',
     path: '/mis-clases',
@@ -109,6 +118,7 @@ export const MOBILE_NAV_PRIORITY: string[] = [
   'finanzas',
   'personas',
   'usuarios',
+  'buzon-pastoral',
   'auditoria',
   'pagina-publica',
 ];

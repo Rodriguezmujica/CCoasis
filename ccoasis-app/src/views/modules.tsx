@@ -24,3 +24,7 @@ export { CalendarioView } from './CalendarioView';
 // Auditoría – módulo implementado (Fase 2 Bloque 6 - Solo Admin)
 export { AuditoriaView } from './AuditoriaView';
 
+// Buzón Pastoral y Consejería – panel confidencial para pastores y delegados
+export { BuzonPastoralAdminView } from './BuzonPastoralAdminView';
+
+

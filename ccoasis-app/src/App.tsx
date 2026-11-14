@@ -22,6 +22,7 @@ import {
   StudentClassroomDetailView,
   CalendarioView,
   AuditoriaView,
+  BuzonPastoralAdminView,
 } from './views/modules';
 
 export const App: React.FC = () => {
@@ -111,6 +112,16 @@ export const App: React.FC = () => {
               element={
                 <ProtectedRoute allowedRoles={['admin']}>
                   <AuditoriaView />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* admin: Buzón Pastoral y Consejería (Privado para Pastores y Delegados) */}
+            <Route
+              path="/buzon-pastoral"
+              element={
+                <ProtectedRoute allowedRoles={['admin']}>
+                  <BuzonPastoralAdminView />
                 </ProtectedRoute>
               }
             />

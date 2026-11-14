@@ -1,13 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  MapPin,
   Mail,
   MessageCircle,
   Smartphone,
   MoreVertical,
   Share,
-  ExternalLink,
 } from 'lucide-react';
 import { PublicSiteSettings } from '../../types/publicPage';
 import { isSafePublicUrl } from '../../lib/publicPageSecurity';
@@ -54,7 +52,6 @@ const YoutubeIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }
 export const PublicContactAndPwaSection: React.FC<
   PublicContactAndPwaSectionProps
 > = ({ settings, hasSession }) => {
-  const addressText = settings.address?.trim() || '';
   const emailText = settings.contact_email?.trim() || '';
 
   const hasSafeInstagram =
@@ -65,8 +62,6 @@ export const PublicContactAndPwaSection: React.FC<
   const hasSafeWhatsapp =
     Boolean(settings.whatsapp_url?.trim()) &&
     isSafePublicUrl(settings.whatsapp_url);
-  const hasSafeMaps =
-    Boolean(settings.maps_url?.trim()) && isSafePublicUrl(settings.maps_url);
   const hasSafeEmail = isSafeEmailAddress(emailText);
 
   const hasAnySocialButton =
@@ -90,30 +85,6 @@ export const PublicContactAndPwaSection: React.FC<
         <div className="bg-white border border-[#d4d7dc] rounded-[16px] p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           {/* Información textual de contacto */}
           <div className="space-y-2.5 text-sm sm:text-base">
-            <div className="flex items-start gap-2.5 text-[#1a1a1a]">
-              <MapPin
-                className="w-5 h-5 text-[#0e7c86] flex-shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
-              <div>
-                <span className="font-bold">Dirección: </span>
-                <span className="text-[#4a4f57]">
-                  {addressText || 'Madrid, España · Centro Cristiano Oasis'}
-                </span>
-                {hasSafeMaps && (
-                  <a
-                    href={settings.maps_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ml-2 inline-flex items-center gap-1 text-xs font-bold text-[#0e7c86] hover:text-[#0a5961] underline"
-                  >
-                    <span>Ver en el mapa</span>
-                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                  </a>
-                )}
-              </div>
-            </div>
-
             {hasSafeEmail && (
               <div className="flex items-center gap-2.5 text-[#1a1a1a]">
                 <Mail

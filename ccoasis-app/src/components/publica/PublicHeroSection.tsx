@@ -172,13 +172,13 @@ export const PublicHeroSection: React.FC<PublicHeroSectionProps> = ({
                       </span>
                     </div>
 
-                    {(nextPublicCulto.location || settings.address) && (
+                    {nextPublicCulto.location?.trim() && (
                       <div className="flex items-start gap-2 text-[#4a4f57]">
                         <MapPin
                           className="w-4 h-4 text-[#0e7c86] flex-shrink-0 mt-0.5"
                           aria-hidden="true"
                         />
-                        <span>{nextPublicCulto.location || settings.address}</span>
+                        <span>{nextPublicCulto.location}</span>
                       </div>
                     )}
                   </div>
@@ -231,15 +231,7 @@ export const PublicHeroSection: React.FC<PublicHeroSectionProps> = ({
                       ? settings.service_schedule
                       : 'Te invitamos cada domingo a compartir un tiempo de alabanza, Palabra de Dios y comunión fraterna.'}
                   </p>
-                  {settings.address?.trim() && (
-                    <div className="mt-2.5 flex items-start gap-2 text-sm text-[#4a4f57]">
-                      <MapPin
-                        className="w-4 h-4 text-[#0e7c86] flex-shrink-0 mt-0.5"
-                        aria-hidden="true"
-                      />
-                      <span>{settings.address}</span>
-                    </div>
-                  )}
+
                 </div>
 
                 {(hasSafeMapsUrl || hasSafeLiveStreamUrl) && (

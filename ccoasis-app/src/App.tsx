@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Analytics } from '@vercel/analytics/react';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { ConfirmProvider } from './context/ConfirmContext';
@@ -171,6 +172,7 @@ export const App: React.FC = () => {
       </BrowserRouter>
         </ConfirmProvider>
       </ToastProvider>
+      <Analytics />
     </AuthProvider>
   );
 };
